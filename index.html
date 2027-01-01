@@ -40,7 +40,7 @@
     .container { max-width: 900px; margin: 0 auto; }
     .hidden { display: none !important; }
 
-    /* Auth Card */
+    /* Auth & Modal Card */
     .auth-wrap {
       min-height: 85vh; display: flex; align-items: center; justify-content: center;
     }
@@ -62,6 +62,10 @@
       font-size: 0.8rem; color: var(--danger); background: var(--score-0);
       padding: 8px 10px; border-radius: 8px; margin-bottom: 12px;
     }
+    .auth-success {
+      font-size: 0.8rem; color: var(--score-1-t); background: var(--score-1);
+      padding: 8px 10px; border-radius: 8px; margin-bottom: 12px;
+    }
     .auth-hint {
       margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border);
       font-size: 0.78rem; color: var(--muted); line-height: 1.4;
@@ -77,6 +81,7 @@
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
       padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.82rem;
     }
+    .user-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     h1 { margin: 0; font-size: 1.25rem; color: var(--primary); }
     .subtitle { font-size: 0.88rem; color: var(--muted); }
     .nav-month { display: flex; align-items: center; gap: 8px; }
@@ -86,6 +91,9 @@
     }
     button.full { width: 100%; padding: 10px; font-size: 0.92rem; }
     button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+    button.sm { padding: 5px 10px; font-size: 0.78rem; }
+
     .legend {
       display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.78rem;
       background: var(--card); padding: 10px 12px; border-radius: 12px;
@@ -152,7 +160,7 @@
   </div>
 </div>
 
-<!-- HALAMAN BUAT PASSWORD BARU -->
+<!-- HALAMAN BUAT PASSWORD BARU (LOGIN PERTAMA) -->
 <div id="setPasswordScreen" class="auth-wrap hidden">
   <div class="auth-card">
     <h2>Buat Password Baru</h2>
@@ -168,6 +176,34 @@
         <input id="confirmPass" type="password" placeholder="Ulangi password baru" required minlength="4" />
       </div>
       <button type="submit" class="full">Simpan Password & Masuk</button>
+    </form>
+  </div>
+</div>
+
+<!-- HALAMAN UBAH PASSWORD -->
+<div id="changePasswordScreen" class="auth-wrap hidden">
+  <div class="auth-card">
+    <h2>Ubah Password</h2>
+    <p>Ganti password untuk akun <strong id="cpUserLabel"></strong>.</p>
+    <div id="cpError" class="auth-error hidden"></div>
+    <div id="cpSuccess" class="auth-success hidden"></div>
+    <form onsubmit="handleChangePassword(event)">
+      <div class="field">
+        <label for="cpOldPass">Password Lama</label>
+        <input id="cpOldPass" type="password" placeholder="Masukkan password saat ini" required />
+      </div>
+      <div class="field">
+        <label for="cpNewPass">Password Baru</label>
+        <input id="cpNewPass" type="password" placeholder="Minimal 4 karakter" required minlength="4" />
+      </div>
+      <div class="field">
+        <label for="cpConfirmPass">Ulangi Password Baru</label>
+        <input id="cpConfirmPass" type="password" placeholder="Ulangi password baru" required minlength="4" />
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="secondary full" onclick="closeChangePassword()">Batal</button>
+        <button type="submit" class="full">Simpan</button>
+      </div>
     </form>
   </div>
 </div>
@@ -188,7 +224,11 @@
     </div>
     <div class="user-bar">
       <span>Pengguna aktif: <strong id="activeUserDisplay">-</strong></span>
-      <button class="secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="logout()">Keluar / Ganti User</button>
+      <div class="user-actions">
+        <button class="secondary sm" onclick="openChangePassword()">Ubah Password</button>
+        <button class="secondary sm" onclick="logout()">Keluar</button>
+        <button class="danger sm" onclick="deleteCurrentAccount()">Hapus Akun</button>
+      </div>
     </div>
   </header>
 
@@ -267,11 +307,7 @@
   function loadUserData(username) {
     const key = getUserDataKey(username);
     const saved = localStorage.getItem(key);
-    if (saved) {
-      data = JSON.parse(saved);
-    } else {
-      data = {};
-    }
+    data = saved ? JSON.parse(saved) : {};
   }
 
   function saveData() {
@@ -279,57 +315,57 @@
     localStorage.setItem(getUserDataKey(currentUser), JSON.stringify(data));
   }
 
-  function showError(id, msg) {
+  function showMsg(id, msg) {
     const el = document.getElementById(id);
     el.textContent = msg;
     el.classList.remove("hidden");
   }
 
-  function clearError(id) {
+  function clearMsg(id) {
     const el = document.getElementById(id);
     el.textContent = "";
     el.classList.add("hidden");
   }
 
   function showScreen(screenId) {
-    document.getElementById("loginScreen").classList.add("hidden");
-    document.getElementById("setPasswordScreen").classList.add("hidden");
-    document.getElementById("appScreen").classList.add("hidden");
+    ["loginScreen", "setPasswordScreen", "changePasswordScreen", "appScreen"].forEach(id => {
+      document.getElementById(id).classList.add("hidden");
+    });
     document.getElementById(screenId).classList.remove("hidden");
   }
 
   function handleLogin(e) {
     e.preventDefault();
-    clearError("loginError");
+    clearMsg("loginError");
     const rawUsername = document.getElementById("loginUsername").value.trim();
     const password = document.getElementById("loginPassword").value;
     const uname = rawUsername.toLowerCase();
 
     if (!uname) {
-      showError("loginError", "Username tidak boleh kosong.");
+      showMsg("loginError", "Username tidak boleh kosong.");
       return;
     }
 
     const users = getUsers();
 
-    // Jika user belum ada di perangkat ini
+    // Pengguna baru
     if (!users[uname]) {
       if (password !== DEFAULT_PASSWORD) {
-        showError("loginError", "Pengguna baru harus menggunakan password pertama: 12345");
+        showMsg("loginError", "Pengguna baru harus menggunakan password pertama: 12345");
         return;
       }
       pendingUser = { uname, display: rawUsername };
       document.getElementById("newUserLabel").textContent = rawUsername;
       document.getElementById("newPass").value = "";
       document.getElementById("confirmPass").value = "";
-      clearError("setPassError");
+      clearMsg("setPassError");
       showScreen("setPasswordScreen");
       return;
     }
 
-    // Jika user sudah ada, cek password
+    // Pengguna lama
     if (users[uname].password !== password) {
-      showError("loginError", "Password salah. Silakan coba lagi.");
+      showMsg("loginError", "Password salah. Silakan coba lagi.");
       return;
     }
 
@@ -338,16 +374,16 @@
 
   function handleSetPassword(e) {
     e.preventDefault();
-    clearError("setPassError");
+    clearMsg("setPassError");
     const newPass = document.getElementById("newPass").value;
     const confirmPass = document.getElementById("confirmPass").value;
 
     if (newPass === DEFAULT_PASSWORD) {
-      showError("setPassError", "Password baru tidak boleh sama dengan password default (12345).");
+      showMsg("setPassError", "Password baru tidak boleh sama dengan password default (12345).");
       return;
     }
     if (newPass !== confirmPass) {
-      showError("setPassError", "Konfirmasi password tidak cocok.");
+      showMsg("setPassError", "Konfirmasi password tidak cocok.");
       return;
     }
 
@@ -359,7 +395,7 @@
     };
     saveUsers(users);
 
-    // Migrasi otomatis data lama jika ini adalah akun pertama dan ada data lama
+    // Migrasi otomatis data lama jika ini akun pertama
     const userKey = getUserDataKey(pendingUser.uname);
     const legacy = localStorage.getItem(LEGACY_DATA_KEY);
     if (Object.keys(users).length === 1 && legacy && !localStorage.getItem(userKey)) {
@@ -369,6 +405,68 @@
     const uname = pendingUser.uname;
     pendingUser = null;
     enterApp(uname);
+  }
+
+  function openChangePassword() {
+    if (!currentUser) return;
+    const users = getUsers();
+    document.getElementById("cpUserLabel").textContent = users[currentUser]?.display || currentUser;
+    document.getElementById("cpOldPass").value = "";
+    document.getElementById("cpNewPass").value = "";
+    document.getElementById("cpConfirmPass").value = "";
+    clearMsg("cpError");
+    clearMsg("cpSuccess");
+    showScreen("changePasswordScreen");
+  }
+
+  function closeChangePassword() {
+    showScreen("appScreen");
+  }
+
+  function handleChangePassword(e) {
+    e.preventDefault();
+    clearMsg("cpError");
+    clearMsg("cpSuccess");
+
+    const oldPass = document.getElementById("cpOldPass").value;
+    const newPass = document.getElementById("cpNewPass").value;
+    const confirmPass = document.getElementById("cpConfirmPass").value;
+
+    const users = getUsers();
+    if (!users[currentUser] || users[currentUser].password !== oldPass) {
+      showMsg("cpError", "Password lama tidak sesuai.");
+      return;
+    }
+    if (newPass === DEFAULT_PASSWORD) {
+      showMsg("cpError", "Password baru tidak boleh sama dengan password default (12345).");
+      return;
+    }
+    if (newPass !== confirmPass) {
+      showMsg("cpError", "Konfirmasi password baru tidak cocok.");
+      return;
+    }
+
+    users[currentUser].password = newPass;
+    saveUsers(users);
+    showMsg("cpSuccess", "Password berhasil diperbarui!");
+    setTimeout(() => {
+      closeChangePassword();
+    }, 900);
+  }
+
+  function deleteCurrentAccount() {
+    if (!currentUser) return;
+    const users = getUsers();
+    const displayName = users[currentUser]?.display || currentUser;
+    const yakin = confirm(`Yakin ingin menghapus akun "${displayName}" beserta seluruh histori sholatnya secara permanen?`);
+    if (!yakin) return;
+
+    localStorage.removeItem(getUserDataKey(currentUser));
+    delete users[currentUser];
+    saveUsers(users);
+
+    logout();
+    alert(`Akun "${displayName}" dan seluruh datanya berhasil dihapus.`);
   }
 
   function enterApp(uname) {
@@ -385,7 +483,7 @@
     currentUser = null;
     localStorage.removeItem(SESSION_KEY);
     document.getElementById("loginPassword").value = "";
-    clearError("loginError");
+    clearMsg("loginError");
     showScreen("loginScreen");
   }
 
