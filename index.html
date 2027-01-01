@@ -1,944 +1,359 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rapor Sholat Bulanan (Kalender Hijriah)</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        emerald: {
-                            50: '#ecfdf5',
-                            100: '#d1fae5',
-                            500: '#10b981',
-                            600: '#059669',
-                            700: '#047857',
-                            800: '#065f46',
-                            900: '#064e3b',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* Kustomisasi scrollbar halus */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-        .dark ::-webkit-scrollbar-thumb {
-            background: #475569;
-        }
-        /* Animasi pop untuk tombol skor */
-        @keyframes pop {
-            0% { transform: scale(1); }
-            50% { transform: scale(0.92); }
-            100% { transform: scale(1); }
-        }
-        .animate-pop {
-            animation: pop 0.18s ease-out;
-        }
-        /* Gaya khusus saat dicetak (Print-friendly) */
-        @media print {
-            body {
-                background: white !important;
-                color: black !important;
-            }
-            .no-print {
-                display: none !important;
-            }
-            .print-shadow-none {
-                box-shadow: none !important;
-                border: 1px solid #e2e8f0 !important;
-            }
-            .print-break-inside-avoid {
-                break-inside: avoid;
-            }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rapor Sholat Bulanan (Kalender Hijriah)</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --border: #e2e8f0;
+      --score-0: #fee2e2; --score-0-t: #b91c1c;
+      --score-1: #dcfce7; --score-1-t: #15803d;
+      --score-05: #fef9c3; --score-05-t: #a16207;
+      --score-025: #ffedd5; --score-025-t: #c2410c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --primary: #14b8a6;
+        --primary-light: #134e4a;
+        --border: #334155;
+        --score-0: #450a0a; --score-0-t: #fca5a5;
+        --score-1: #052e16; --score-1-t: #86efac;
+        --score-05: #422006; --score-05-t: #fde047;
+        --score-025: #431407; --score-025-t: #fdba74;
+      }
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    .container { max-width: 900px; margin: 0 auto; }
+    header {
+      background: var(--card); border-radius: 16px; padding: 16px;
+      border: 1px solid var(--border); margin-bottom: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    h1 { margin: 0; font-size: 1.25rem; color: var(--primary); }
+    .subtitle { font-size: 0.88rem; color: var(--muted); }
+    .nav-month { display: flex; align-items: center; gap: 8px; }
+    button {
+      background: var(--primary); color: #fff; border: none; border-radius: 8px;
+      padding: 7px 12px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+    }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.78rem;
+      background: var(--card); padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .badge { padding: 3px 8px; border-radius: 6px; font-weight: 600; }
+    .b-0 { background: var(--score-0); color: var(--score-0-t); }
+    .b-1 { background: var(--score-1); color: var(--score-1-t); }
+    .b-05 { background: var(--score-05); color: var(--score-05-t); }
+    .b-025 { background: var(--score-025); color: var(--score-025-t); }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; text-align: center;
+    }
+    .stat-val { font-size: 1.3rem; font-weight: 700; color: var(--primary); }
+    .stat-lbl { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .table-wrap {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; overflow-x: auto; margin-bottom: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 0.85rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: center; }
+    th { background: var(--primary-light); color: var(--primary); font-weight: 700; position: sticky; top: 0; }
+    tr.today { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .cell-btn {
+      width: 44px; height: 32px; border-radius: 8px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .cell-btn.v-0 { background: var(--score-0); color: var(--score-0-t); border-color: transparent; }
+    .cell-btn.v-1 { background: var(--score-1); color: var(--score-1-t); border-color: transparent; }
+    .cell-btn.v-05 { background: var(--score-05); color: var(--score-05-t); border-color: transparent; }
+    .cell-btn.v-025 { background: var(--score-025); color: var(--score-025-t); border-color: transparent; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-bottom: 20px; }
+    .sunnah-check { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-300 font-sans antialiased">
-
-    <!-- Container Utama -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        
-        <!-- Header & Navigasi Atas -->
-        <header class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-            <div class="flex items-start sm:items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 shrink-0">
-                    <!-- Ikon Bulan Sabit & Bintang (SVG) -->
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                        Rapor Sholat Bulanan
-                    </h1>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">
-                        Kalender Hijriah &bull; Evaluasi Ibadah Harian
-                    </p>
-                </div>
-            </div>
-
-            <!-- Kontrol Tema & Aksi Cepat -->
-            <div class="flex flex-wrap items-center gap-2 no-print">
-                <button id="themeToggle" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shadow-sm" title="Ganti Mode Gelap/Terang">
-                    <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
-                    </svg>
-                    <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
-                    </svg>
-                </button>
-                
-                <button onclick="exportData()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    <span>Export JSON</span>
-                </button>
-
-                <label class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition shadow-sm cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                    <span>Import</span>
-                    <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
-                </label>
-
-                <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-                    <span>Cetak Rapor</span>
-                </button>
-            </div>
-        </header>
-
-        <!-- Bar Navigasi Bulan Hijriah -->
-        <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm mb-6 print-shadow-none">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-center gap-2 no-print">
-                    <button onclick="changeMonth(-1)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Bulan Hijriah Sebelumnya">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
-                    </button>
-                    <button onclick="goToToday()" class="px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-sm font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition">
-                        Hari Ini
-                    </button>
-                    <button onclick="changeMonth(1)" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Bulan Hijriah Berikutnya">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
-                    </button>
-                </div>
-
-                <div class="text-center sm:text-left flex-1">
-                    <h2 id="hijriMonthTitle" class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-                        Memuat Bulan Hijriah...
-                    </h2>
-                    <p id="gregorianRangeSubtitle" class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                        Memuat rentang Masehi...
-                    </p>
-                </div>
-
-                <div class="flex items-center justify-end gap-2 no-print">
-                    <button onclick="confirmResetMonth()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 border border-transparent hover:border-rose-200 dark:hover:border-rose-900 text-sm font-medium transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                        <span>Reset Bulan Ini</span>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- Legenda Skor -->
-        <section class="mb-6 bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm print-shadow-none">
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-xs sm:text-sm">
-                <span class="font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-[11px]">Skala Skor:</span>
-                <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-lg bg-rose-500 text-white font-bold flex items-center justify-center text-xs shadow-sm">0</span>
-                    <span class="text-slate-700 dark:text-slate-300">Tidak sholat</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-lg bg-emerald-500 text-white font-bold flex items-center justify-center text-xs shadow-sm">1</span>
-                    <span class="text-slate-700 dark:text-slate-300">Berjamaah di masjid / Sunnah / Jamak Qashar</span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-lg bg-amber-400 text-amber-950 font-bold flex items-center justify-center text-xs shadow-sm">½</span>
-                    <span class="text-slate-700 dark:text-slate-300">Sendiri (dalam waktu) &bull; <strong>0,5</strong></span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-lg bg-orange-500 text-white font-bold flex items-center justify-center text-xs shadow-sm">¼</span>
-                    <span class="text-slate-700 dark:text-slate-300">Qadha (lewat waktu) &bull; <strong>0,25</strong></span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-400 font-bold flex items-center justify-center text-xs">-</span>
-                    <span class="text-slate-500 dark:text-slate-400">Belum diisi</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- Kartu Statistik Ringkasan -->
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 print-break-inside-avoid">
-            <!-- Total Skor -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm print-shadow-none">
-                <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">Total Skor Bulan Ini</p>
-                <div class="mt-2 flex items-baseline gap-2">
-                    <span id="statTotalScore" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0</span>
-                    <span class="text-xs text-slate-400">poin</span>
-                </div>
-                <p id="statBreakdownScore" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Wajib: 0 &bull; Sunnah: 0</p>
-            </div>
-
-            <!-- Rata-rata Harian -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm print-shadow-none">
-                <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">Rata-rata Harian</p>
-                <div class="mt-2 flex items-baseline gap-2">
-                    <span id="statAvgScore" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">0</span>
-                    <span class="text-xs text-slate-400">/ hari</span>
-                </div>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Target wajib: 5,0 / hari</p>
-            </div>
-
-            <!-- Persentase Skor 1 (Berjamaah/Sempurna) -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm print-shadow-none">
-                <p class="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400">Sholat Wajib Skor 1</p>
-                <div class="mt-2 flex items-baseline gap-2">
-                    <span id="statPerfectPct" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">0%</span>
-                </div>
-                <p id="statRecordedDays" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 hari tercatat</p>
-            </div>
-
-            <!-- Predikat Rapor Otomatis -->
-            <div class="bg-gradient-to-br from-emerald-600 to-teal-700 dark:from-emerald-800 dark:to-teal-900 rounded-2xl p-4 sm:p-5 text-white shadow-md print-shadow-none">
-                <p class="text-xs sm:text-sm font-medium text-emerald-100">Predikat Rapor</p>
-                <div class="mt-2">
-                    <span id="statPredicate" class="text-xl sm:text-2xl font-extrabold block leading-tight">Belum Ada Data</span>
-                </div>
-                <p id="statPredicateSub" class="text-xs text-emerald-100/90 mt-1">Mulai isi catatan sholatmu</p>
-            </div>
-        </section>
-
-        <!-- Grafik Tren Skor Harian (SVG Interaktif) -->
-        <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm mb-6 print-shadow-none print-break-inside-avoid">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                <div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Grafik Tren Skor Harian</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Total skor (Wajib + Sunnah) per tanggal Hijriah sepanjang bulan</p>
-                </div>
-                <div id="chartHoverInfo" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 min-h-[28px] flex items-center">
-                    Arahkan/ketuk batang untuk detail
-                </div>
-            </div>
-            <div class="w-full overflow-x-auto pb-2">
-                <div id="trendChartContainer" class="min-w-[600px] w-full h-44 sm:h-52 relative">
-                    <!-- SVG dirender oleh JS -->
-                </div>
-            </div>
-        </section>
-
-        <!-- Tabel Input Rapor Sholat Bulanan -->
-        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden print-shadow-none">
-            <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">Catatan Sholat Harian</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Klik sel sholat wajib untuk mengganti skor (0 &rarr; 1 &rarr; 0,5 &rarr; 0,25 &rarr; kosong). Centang sunnah untuk +1 poin.</p>
-                </div>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wider">
-                            <th class="py-3 px-3 sm:px-4 font-bold sticky left-0 bg-slate-50 dark:bg-slate-800/95 z-10 min-w-[130px]">Tanggal Hijriah</th>
-                            <th class="py-3 px-2 text-center font-bold min-w-[64px]">Subuh</th>
-                            <th class="py-3 px-2 text-center font-bold min-w-[64px]">Dzuhur</th>
-                            <th class="py-3 px-2 text-center font-bold min-w-[64px]">Ashar</th>
-                            <th class="py-3 px-2 text-center font-bold min-w-[64px]">Maghrib</th>
-                            <th class="py-3 px-2 text-center font-bold min-w-[64px]">Isya</th>
-                            <th class="py-3 px-2 text-center font-bold min-w-[140px] border-l border-slate-200 dark:border-slate-700">Sunnah (+1)</th>
-                            <th class="py-3 px-3 text-center font-bold min-w-[70px] border-l border-slate-200 dark:border-slate-700">Total</th>
-                        </tr>
-                    </thead>
-                    <tbody id="prayerTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
-                        <!-- Baris hari dirender oleh JS -->
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Footer -->
-        <footer class="mt-8 text-center text-xs text-slate-400 dark:text-slate-500">
-            Data tersimpan otomatis di browser Anda (localStorage). Semoga istiqomah dalam menjaga sholat.
-        </footer>
+<body>
+<div class="container">
+  <header>
+    <div class="header-top">
+      <div>
+        <h1>Rapor Sholat Bulanan (Hijriah)</h1>
+        <div class="subtitle" id="todayLabel">Memuat tanggal...</div>
+      </div>
+      <div class="nav-month">
+        <button class="secondary" onclick="changeMonth(-1)">◀</button>
+        <strong id="hijriMonthTitle" style="min-width: 145px; text-align:center;">-</strong>
+        <button class="secondary" onclick="changeMonth(1)">▶</button>
+      </div>
     </div>
+  </header>
 
-    <!-- Modal / Popover Konfirmasi (Pengganti confirm/alert) -->
-    <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 transform transition-all">
-            <h4 id="modalTitle" class="text-lg font-bold text-slate-900 dark:text-white mb-2">Konfirmasi</h4>
-            <p id="modalMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-6"></p>
-            <div class="flex justify-end gap-2">
-                <button id="modalCancelBtn" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                    Batal
-                </button>
-                <button id="modalConfirmBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white transition">
-                    Ya, Lanjutkan
-                </button>
-            </div>
-        </div>
-    </div>
+  <div class="legend">
+    <strong>Urutan Klik:</strong>
+    <span class="badge b-0">0 : Nggak shalat</span>
+    <span class="badge b-1">1 : Berjamaah / Jamak Qashar</span>
+    <span class="badge b-05">½ : Sendiri tepat waktu</span>
+    <span class="badge b-025">¼ : Qadha (lewat waktu)</span>
+  </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-none">
-        <span id="toastText"></span>
-    </div>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-val" id="statTotal">0</div><div class="stat-lbl">Total Skor</div></div>
+    <div class="stat-card"><div class="stat-val" id="statAvg">0%</div><div class="stat-lbl">Rata-rata Wajib</div></div>
+    <div class="stat-card"><div class="stat-val" id="statSunnah">0</div><div class="stat-lbl">Poin Sunnah</div></div>
+    <div class="stat-card"><div class="stat-val" id="statGrade">-</div><div class="stat-lbl">Predikat</div></div>
+  </div>
 
-    <script>
-        // ============================================================
-        // KONSTANTA & INISIALISASI TANGGAL
-        // ============================================================
-        const STORAGE_KEY = 'rapor_sholat_hijriah_v1';
-        const THEME_KEY = 'rapor_sholat_theme';
-        const WAJIB_KEYS = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
-        const SUNNAH_LIST = [
-            { key: 'dhuha', label: 'Dhuha' },
-            { key: 'tahajud', label: 'Tahajud' },
-            { key: 'rawatib', label: 'Rawatib' }
-        ];
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="text-align:left; padding-left:10px;">Hijriah / Masehi</th>
+          <th>Subuh</th>
+          <th>Dzuhur</th>
+          <th>Ashar</th>
+          <th>Maghrib</th>
+          <th>Isya</th>
+          <th>Sunnah (+1)</th>
+          <th>Skor</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
 
-        // Tanggal acuan "Hari Ini" sesuai permintaan: Rabu, 30 Desember 2026
-        const BASE_TODAY = new Date(2026, 11, 30); // Bulan berbasis 0 -> 11 adalah Desember
+  <div class="actions">
+    <button class="secondary" onclick="exportData()">Ekspor JSON</button>
+    <button class="secondary" onclick="document.getElementById('importFile').click()">Impor JSON</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+    <button onclick="window.print()">Cetak Rapor</button>
+  </div>
+</div>
 
-        // Formatter Hijriah menggunakan Intl.DateTimeFormat
-        const hijriPartsFormatter = new Intl.DateTimeFormat('id-ID-u-ca-islamic', {
-            day: 'numeric',
-            month: 'numeric',
-            year: 'numeric'
-        });
-        const hijriMonthNameFormatter = new Intl.DateTimeFormat('id-ID-u-ca-islamic', {
-            month: 'long',
-            year: 'numeric'
-        });
-        const gregorianShortFormatter = new Intl.DateTimeFormat('id-ID', {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric'
-        });
-        const gregorianDayFormatter = new Intl.DateTimeFormat('id-ID', {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short'
-        });
+<script>
+  const HIJRI_MONTHS = [
+    "Muharram", "Safar", "Rabi'ul Awal", "Rabi'ul Akhir",
+    "Jumadil Awal", "Jumadil Akhir", "Rajab", "Sya'ban",
+    "Ramadhan", "Syawal", "Dzulqa'dah", "Dzulhijjah"
+  ];
+  const M_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const PRAYERS = ["subuh", "dzuhur", "ashar", "maghrib", "isya"];
+  // Urutan skor: kosong -> 0 -> 1 -> 0.5 -> 0.25 -> kosong
+  const SCORE_CYCLE = [null, 0, 1, 0.5, 0.25];
 
-        // State Aplikasi
-        let allData = {}; // { 'YYYY-MM-DD': { subuh: 1, dzuhur: 0.5, ..., sunnah: { dhuha: true } } }
-        let currentMonthDays = []; // Array objek hari dalam bulan Hijriah yang sedang ditampilkan
-        let currentViewDate = new Date(BASE_TODAY); // Tanggal Masehi acuan untuk bulan yang aktif
+  // Konversi Masehi ke Julian Day Number
+  function gToJD(y, m, d) {
+    if (m <= 2) { y -= 1; m += 12; }
+    const a = Math.floor(y / 100);
+    const b = 2 - a + Math.floor(a / 4);
+    return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + b - 1524;
+  }
 
-        // ============================================================
-        // UTILITAS KALENDER HIJRIAH
-        // ============================================================
-        function toDateKey(date) {
-            const y = date.getFullYear();
-            const m = String(date.getMonth() + 1).padStart(2, '0');
-            const d = String(date.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
+  // Konversi Julian Day ke Hijriah (Tabular)
+  function jdToHijri(jd) {
+    let l = jd - 1948440 + 10632;
+    let n = Math.floor((l - 1) / 10631);
+    l = l - 10631 * n + 354;
+    let j = (Math.floor((10985 - l) / 5316)) * (Math.floor((50 * l) / 17719))
+          + (Math.floor(l / 5670)) * (Math.floor((43 * l) / 15238));
+    l = l - (Math.floor((30 - j) / 15)) * (Math.floor((17719 * j) / 50))
+          - (Math.floor(j / 16)) * (Math.floor((15238 * j) / 43)) + 29;
+    const m = Math.floor((24 * l) / 709);
+    const d = l - Math.floor((709 * m) / 24);
+    const y = 30 * n + j - 30;
+    return { y, m, d };
+  }
+
+  // Konversi Hijriah ke Julian Day
+  function hijriToJD(y, m, d) {
+    return Math.floor((11 * y + 3) / 30) + 354 * y + 30 * m
+      - Math.floor((m - 1) / 2) + d + 1948440 - 385;
+  }
+
+  // Konversi Julian Day ke Date JS (Masehi)
+  function jdToG(jd) {
+    let l = jd + 68569;
+    const n = Math.floor((4 * l) / 146097);
+    l = l - Math.floor((146097 * n + 3) / 4);
+    const i = Math.floor((4000 * (l + 1)) / 1461001);
+    l = l - Math.floor((1461 * i) / 4) + 31;
+    const j = Math.floor((80 * l) / 2447);
+    const d = l - Math.floor((2447 * j) / 80);
+    l = Math.floor(j / 11);
+    const m = j + 2 - 12 * l;
+    const y = 100 * (n - 49) + i + l;
+    return new Date(y, m - 1, d);
+  }
+
+  function daysInHijriMonth(y, m) {
+    return (m % 2 === 1 || (m === 12 && ((11 * y + 14) % 30) < 11)) ? 30 : 29;
+  }
+
+  const now = new Date();
+  const todayJD = gToJD(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const todayH = jdToHijri(todayJD);
+
+  let curHY = todayH.y;
+  let curHM = todayH.m;
+
+  const STORAGE_KEY = "rapor_sholat_hijriah_v2";
+  let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+  function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function formatLabel(val) {
+    if (val === 0) return "0";
+    if (val === 1) return "1";
+    if (val === 0.5) return "½";
+    if (val === 0.25) return "¼";
+    return "-";
+  }
+
+  function getClass(val) {
+    if (val === 0) return "v-0";
+    if (val === 1) return "v-1";
+    if (val === 0.5) return "v-05";
+    if (val === 0.25) return "v-025";
+    return "";
+  }
+
+  function changeMonth(delta) {
+    curHM += delta;
+    if (curHM > 12) { curHM = 1; curHY++; }
+    if (curHM < 1) { curHM = 12; curHY--; }
+    render();
+  }
+
+  function togglePrayer(key, prayer) {
+    if (!data[key]) data[key] = {};
+    const cur = data[key][prayer] !== undefined ? data[key][prayer] : null;
+    const nextIdx = (SCORE_CYCLE.indexOf(cur) + 1) % SCORE_CYCLE.length;
+    const nextVal = SCORE_CYCLE[nextIdx];
+    if (nextVal === null) delete data[key][prayer];
+    else data[key][prayer] = nextVal;
+    saveData();
+    render();
+  }
+
+  function toggleSunnah(key) {
+    if (!data[key]) data[key] = {};
+    data[key].sunnah = !data[key].sunnah;
+    saveData();
+    render();
+  }
+
+  function render() {
+    document.getElementById("todayLabel").textContent =
+      `Hari ini: ${now.getDate()} ${M_MONTHS[now.getMonth()]} ${now.getFullYear()} • ${todayH.d} ${HIJRI_MONTHS[todayH.m - 1]} ${todayH.y} H`;
+    document.getElementById("hijriMonthTitle").textContent =
+      `${HIJRI_MONTHS[curHM - 1]} ${curHY} H`;
+
+    const days = daysInHijriMonth(curHY, curHM);
+    const tbody = document.getElementById("tbody");
+    tbody.innerHTML = "";
+
+    let monthTotal = 0;
+    let wajibFilled = 0;
+    let wajibScore = 0;
+    let sunnahCount = 0;
+
+    for (let d = 1; d <= days; d++) {
+      const jd = hijriToJD(curHY, curHM, d);
+      const g = jdToG(jd);
+      const key = `${curHY}-${String(curHM).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const rec = data[key] || {};
+      const isToday = jd === todayJD;
+
+      let daySum = 0;
+      let tr = document.createElement("tr");
+      if (isToday) tr.className = "today";
+
+      let html = `<td style="text-align:left; padding-left:10px; white-space:nowrap;">
+        <strong>${d} ${HIJRI_MONTHS[curHM - 1].split(" ")[0]}</strong><br/>
+        <span style="font-size:0.75rem; color:var(--muted);">${g.getDate()} ${M_MONTHS[g.getMonth()]} ${g.getFullYear()}</span>
+      </td>`;
+
+      PRAYERS.forEach(p => {
+        const val = rec[p] !== undefined ? rec[p] : null;
+        if (val !== null) {
+          daySum += val;
+          wajibScore += val;
+          wajibFilled++;
         }
+        html += `<td><button class="cell-btn ${getClass(val)}" onclick="togglePrayer('${key}','${p}')">${formatLabel(val)}</button></td>`;
+      });
 
-        function getHijriParts(date) {
-            const parts = hijriPartsFormatter.formatToParts(date);
-            let day = 1, month = 1, year = 1448;
-            for (const p of parts) {
-                if (p.type === 'day') day = parseInt(p.value, 10);
-                if (p.type === 'month') month = parseInt(p.value, 10);
-                if (p.type === 'year') year = parseInt(p.value.replace(/\D/g, ''), 10);
-            }
-            return { day, month, year };
-        }
+      const sun = !!rec.sunnah;
+      if (sun) { daySum += 1; sunnahCount++; }
+      monthTotal += daySum;
 
-        /**
-         * Menghasilkan seluruh daftar hari (29 atau 30 hari) untuk bulan Hijriah
-         * yang menaungi tanggal Masehi `anchorDate`.
-         */
-        function buildHijriMonthDays(anchorDate) {
-            const target = getHijriParts(anchorDate);
-            const days = [];
+      html += `<td><input type="checkbox" class="sunnah-check" ${sun ? "checked" : ""} onchange="toggleSunnah('${key}')" /></td>`;
+      html += `<td><strong>${daySum > 0 ? daySum.toFixed(2).replace(/\.00$/, "") : "0"}</strong></td>`;
+      tr.innerHTML = html;
+      tbody.appendChild(tr);
+    }
 
-            // Cari tanggal 1 bulan Hijriah tersebut (mundur maksimal 32 hari)
-            let cursor = new Date(anchorDate);
-            while (true) {
-                const prev = new Date(cursor);
-                prev.setDate(prev.getDate() - 1);
-                const pParts = getHijriParts(prev);
-                if (pParts.month !== target.month || pParts.year !== target.year) {
-                    break;
-                }
-                cursor = prev;
-            }
+    const avg = wajibFilled > 0 ? Math.round((wajibScore / wajibFilled) * 100) : 0;
+    let grade = "-";
+    if (wajibFilled > 0) {
+      if (avg >= 90) grade = "Mumtaz (A)";
+      else if (avg >= 75) grade = "Jayyid Jiddan (B)";
+      else if (avg >= 60) grade = "Jayyid (C)";
+      else grade = "Perlu Semangat";
+    }
 
-            // Kumpulkan semua hari sampai bulan Hijriah berubah
-            while (true) {
-                const cParts = getHijriParts(cursor);
-                if (cParts.month !== target.month || cParts.year !== target.year) {
-                    break;
-                }
-                days.push({
-                    date: new Date(cursor),
-                    dateKey: toDateKey(cursor),
-                    hijriDay: cParts.day,
-                    hijriMonth: cParts.month,
-                    hijriYear: cParts.year
-                });
-                cursor.setDate(cursor.getDate() + 1);
-            }
+    document.getElementById("statTotal").textContent = monthTotal.toFixed(2).replace(/\.00$/, "");
+    document.getElementById("statAvg").textContent = avg + "%";
+    document.getElementById("statSunnah").textContent = sunnahCount;
+    document.getElementById("statGrade").textContent = grade;
+  }
 
-            return {
-                days,
-                monthTitle: hijriMonthNameFormatter.format(days[0].date),
-                firstGreg: days[0].date,
-                lastGreg: days[days.length - 1].date
-            };
-        }
+  function exportData() {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `rapor-sholat-${curHY}-${curHM}.json`;
+    a.click();
+  }
 
-        // ============================================================
-        // MANAJEMEN DATA & LOCALSTORAGE
-        // ============================================================
-        function loadData() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                allData = raw ? JSON.parse(raw) : {};
-            } catch (e) {
-                console.error('Gagal memuat data:', e);
-                allData = {};
-            }
-        }
+  function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        data = JSON.parse(ev.target.result);
+        saveData();
+        render();
+        alert("Data berhasil dipulihkan!");
+      } catch {
+        alert("File JSON tidak valid.");
+      }
+    };
+    reader.readAsText(file);
+  }
 
-        function saveData() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
-            } catch (e) {
-                console.error('Gagal menyimpan data:', e);
-                showToast('Gagal menyimpan ke memori browser.');
-            }
-        }
-
-        function getDayRecord(dateKey) {
-            if (!allData[dateKey]) {
-                return { subuh: null, dzuhur: null, ashar: null, maghrib: null, isya: null, sunnah: {} };
-            }
-            return {
-                subuh: allData[dateKey].subuh ?? null,
-                dzuhur: allData[dateKey].dzuhur ?? null,
-                ashar: allData[dateKey].ashar ?? null,
-                maghrib: allData[dateKey].maghrib ?? null,
-                isya: allData[dateKey].isya ?? null,
-                sunnah: allData[dateKey].sunnah || {}
-            };
-        }
-
-        function ensureDayRecord(dateKey) {
-            if (!allData[dateKey]) {
-                allData[dateKey] = { subuh: null, dzuhur: null, ashar: null, maghrib: null, isya: null, sunnah: {} };
-            }
-            if (!allData[dateKey].sunnah) {
-                allData[dateKey].sunnah = {};
-            }
-            return allData[dateKey];
-        }
-
-        // ============================================================
-        // INTERAKSI SKOR SHOLAT
-        // ============================================================
-        // Siklus klik: null -> 0 -> 1 -> 0.5 -> 0.25 -> null
-        function cycleWajibScore(dateKey, prayerKey, btnElement) {
-            const rec = ensureDayRecord(dateKey);
-            const current = rec[prayerKey];
-            let next;
-            if (current === null || current === undefined) next = 0;
-            else if (current === 0) next = 1;
-            else if (current === 1) next = 0.5;
-            else if (current === 0.5) next = 0.25;
-            else next = null;
-
-            rec[prayerKey] = next;
-            saveData();
-
-            // Update tampilan tombol langsung agar terasa instan
-            updateWajibButtonUI(btnElement, next);
-            btnElement.classList.remove('animate-pop');
-            void btnElement.offsetWidth; // trigger reflow
-            btnElement.classList.add('animate-pop');
-
-            updateRowTotal(dateKey);
-            updateDashboard();
-        }
-
-        function toggleSunnah(dateKey, sunnahKey) {
-            const rec = ensureDayRecord(dateKey);
-            rec.sunnah[sunnahKey] = !rec.sunnah[sunnahKey];
-            saveData();
-            updateRowTotal(dateKey);
-            updateDashboard();
-        }
-
-        function getScoreStyle(score) {
-            if (score === 1) {
-                return {
-                    label: '1',
-                    classes: 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm border-emerald-600/20'
-                };
-            }
-            if (score === 0.5) {
-                return {
-                    label: '½',
-                    classes: 'bg-amber-400 text-amber-950 hover:bg-amber-500 shadow-sm border-amber-500/30'
-                };
-            }
-            if (score === 0.25) {
-                return {
-                    label: '¼',
-                    classes: 'bg-orange-500 text-white hover:bg-orange-600 shadow-sm border-orange-600/20'
-                };
-            }
-            if (score === 0) {
-                return {
-                    label: '0',
-                    classes: 'bg-rose-500 text-white hover:bg-rose-600 shadow-sm border-rose-600/20'
-                };
-            }
-            return {
-                label: '–',
-                classes: 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 border-slate-200 dark:border-slate-700'
-            };
-        }
-
-        function updateWajibButtonUI(btn, score) {
-            const style = getScoreStyle(score);
-            btn.className = `w-10 h-10 sm:w-11 sm:h-11 rounded-xl font-bold text-sm border transition-colors flex items-center justify-center mx-auto select-none ${style.classes}`;
-            btn.textContent = style.label;
-            btn.setAttribute('title', score === null ? 'Belum diisi' : `Skor: ${String(score).replace('.', ',')}`);
-        }
-
-        function calculateDayTotal(rec) {
-            let wajib = 0;
-            let sunnah = 0;
-            let hasAny = false;
-            let perfectWajib = 0;
-            let filledWajib = 0;
-
-            for (const k of WAJIB_KEYS) {
-                const v = rec[k];
-                if (v !== null && v !== undefined) {
-                    wajib += v;
-                    hasAny = true;
-                    filledWajib++;
-                    if (v === 1) perfectWajib++;
-                }
-            }
-            if (rec.sunnah) {
-                for (const s of SUNNAH_LIST) {
-                    if (rec.sunnah[s.key]) {
-                        sunnah += 1;
-                        hasAny = true;
-                    }
-                }
-            }
-            return {
-                wajib,
-                sunnah,
-                total: wajib + sunnah,
-                hasAny,
-                perfectWajib,
-                filledWajib
-            };
-        }
-
-        function formatNum(num) {
-            return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
-        }
-
-        function updateRowTotal(dateKey) {
-            const cell = document.getElementById(`total-${dateKey}`);
-            if (!cell) return;
-            const rec = getDayRecord(dateKey);
-            const res = calculateDayTotal(rec);
-            cell.textContent = res.hasAny ? formatNum(res.total) : '–';
-        }
-
-        // ============================================================
-        // RENDER TABEL & KALENDER
-        // ============================================================
-        function renderMonth() {
-            const info = buildHijriMonthDays(currentViewDate);
-            currentMonthDays = info.days;
-
-            document.getElementById('hijriMonthTitle').textContent = info.monthTitle;
-            document.getElementById('gregorianRangeSubtitle').textContent =
-                `${gregorianShortFormatter.format(info.firstGreg)} – ${gregorianShortFormatter.format(info.lastGreg)} (${info.days.length} hari)`;
-
-            const todayKey = toDateKey(BASE_TODAY);
-            const tbody = document.getElementById('prayerTableBody');
-            tbody.innerHTML = '';
-
-            for (const dayObj of currentMonthDays) {
-                const isToday = dayObj.dateKey === todayKey;
-                const rec = getDayRecord(dayObj.dateKey);
-                const stats = calculateDayTotal(rec);
-
-                const tr = document.createElement('tr');
-                tr.className = isToday
-                    ? 'bg-emerald-50/70 dark:bg-emerald-950/30 transition-colors'
-                    : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors';
-
-                // Kolom Tanggal Hijriah & Padanan Masehi
-                const tdDate = document.createElement('td');
-                tdDate.className = `py-3 px-3 sm:px-4 sticky left-0 z-10 border-r border-slate-100 dark:border-slate-800/80 ${
-                    isToday ? 'bg-emerald-50/95 dark:bg-emerald-950/90' : 'bg-white dark:bg-slate-900'
-                }`;
-                tdDate.innerHTML = `
-                    <div class="flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-lg ${isToday ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'} font-bold text-xs flex items-center justify-center shrink-0">
-                            ${dayObj.hijriDay}
-                        </span>
-                        <div class="leading-tight">
-                            <div class="text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1">
-                                ${gregorianDayFormatter.format(dayObj.date)}
-                                ${isToday ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-600 text-white uppercase tracking-wide">Hari Ini</span>' : ''}
-                            </div>
-                            <div class="text-[11px] text-slate-400">${dayObj.hijriDay} ${info.monthTitle}</div>
-                        </div>
-                    </div>
-                `;
-                tr.appendChild(tdDate);
-
-                // Kolom 5 Sholat Wajib
-                for (const pk of WAJIB_KEYS) {
-                    const td = document.createElement('td');
-                    td.className = 'py-2 px-1.5 text-center';
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    updateWajibButtonUI(btn, rec[pk]);
-                    btn.onclick = () => cycleWajibScore(dayObj.dateKey, pk, btn);
-                    td.appendChild(btn);
-                    tr.appendChild(td);
-                }
-
-                // Kolom Sholat Sunnah (Checkbox pills)
-                const tdSunnah = document.createElement('td');
-                tdSunnah.className = 'py-2 px-2 border-l border-slate-100 dark:border-slate-800';
-                const sunnahWrap = document.createElement('div');
-                sunnahWrap.className = 'flex items-center justify-center gap-1.5 flex-wrap';
-
-                for (const s of SUNNAH_LIST) {
-                    const checked = Boolean(rec.sunnah && rec.sunnah[s.key]);
-                    const label = document.createElement('label');
-                    label.className = 'cursor-pointer select-none inline-flex items-center';
-                    label.innerHTML = `
-                        <input type="checkbox" class="peer sr-only" ${checked ? 'checked' : ''}>
-                        <span class="px-2 py-1 rounded-lg text-[11px] font-medium border transition-colors
-                            bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700
-                            peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600">
-                            ${s.label}
-                        </span>
-                    `;
-                    label.querySelector('input').addEventListener('change', () => {
-                        toggleSunnah(dayObj.dateKey, s.key);
-                    });
-                    sunnahWrap.appendChild(label);
-                }
-                tdSunnah.appendChild(sunnahWrap);
-                tr.appendChild(tdSunnah);
-
-                // Kolom Total Skor Harian
-                const tdTotal = document.createElement('td');
-                tdTotal.id = `total-${dayObj.dateKey}`;
-                tdTotal.className = 'py-3 px-3 text-center font-extrabold text-slate-800 dark:text-slate-100 border-l border-slate-100 dark:border-slate-800';
-                tdTotal.textContent = stats.hasAny ? formatNum(stats.total) : '–';
-                tr.appendChild(tdTotal);
-
-                tbody.appendChild(tr);
-            }
-
-            updateDashboard();
-        }
-
-        // ============================================================
-        // RINGKASAN STATISTIK, PREDIKAT & GRAFIK SVG
-        // ============================================================
-        function updateDashboard() {
-            let totalWajib = 0;
-            let totalSunnah = 0;
-            let recordedDays = 0;
-            let totalPerfectWajib = 0;
-            let totalFilledWajib = 0;
-
-            const chartData = [];
-
-            for (const dayObj of currentMonthDays) {
-                const rec = getDayRecord(dayObj.dateKey);
-                const res = calculateDayTotal(rec);
-                totalWajib += res.wajib;
-                totalSunnah += res.sunnah;
-                totalPerfectWajib += res.perfectWajib;
-                totalFilledWajib += res.filledWajib;
-                if (res.hasAny) recordedDays++;
-
-                chartData.push({
-                    hijriDay: dayObj.hijriDay,
-                    gregShort: gregorianDayFormatter.format(dayObj.date),
-                    wajib: res.wajib,
-                    sunnah: res.sunnah,
-                    total: res.total
-                });
-            }
-
-            const totalAll = totalWajib + totalSunnah;
-            const avgDaily = recordedDays > 0 ? totalAll / recordedDays : 0;
-            const avgWajib = recordedDays > 0 ? totalWajib / recordedDays : 0;
-            const perfectPct = totalFilledWajib > 0 ? Math.round((totalPerfectWajib / totalFilledWajib) * 100) : 0;
-
-            document.getElementById('statTotalScore').textContent = formatNum(totalAll);
-            document.getElementById('statBreakdownScore').textContent = `Wajib: ${formatNum(totalWajib)} • Sunnah: ${formatNum(totalSunnah)}`;
-            document.getElementById('statAvgScore').textContent = formatNum(avgDaily);
-            document.getElementById('statPerfectPct').textContent = `${perfectPct}%`;
-            document.getElementById('statRecordedDays').textContent = `${recordedDays} dari ${currentMonthDays.length} hari tercatat`;
-
-            // Predikat Rapor Otomatis
-            let predicate = 'Belum Ada Data';
-            let predicateSub = 'Mulai isi catatan sholatmu';
-            if (recordedDays > 0) {
-                if (avgDaily >= 6) {
-                    predicate = 'Mumtaz (Istimewa)';
-                    predicateSub = 'Luar biasa! Konsisten wajib & sunnah';
-                } else if (avgWajib >= 4.5 || avgDaily >= 4.5) {
-                    predicate = 'Jayyid Jiddan';
-                    predicateSub = 'Sangat baik, pertahankan jamaah';
-                } else if (avgWajib >= 3.5) {
-                    predicate = 'Jayyid (Baik)';
-                    predicateSub = 'Bagus, tingkatkan lagi sholat tepat waktu';
-                } else if (avgWajib >= 2.5) {
-                    predicate = 'Maqbul (Cukup)';
-                    predicateSub = 'Terus berusaha & kurangi qadha';
-                } else {
-                    predicate = 'Perlu Perbaikan';
-                    predicateSub = 'Semangat! Mulai perbaiki dari 1 waktu dulu';
-                }
-            }
-            document.getElementById('statPredicate').textContent = predicate;
-            document.getElementById('statPredicateSub').textContent = predicateSub;
-
-            renderTrendChart(chartData);
-        }
-
-        function renderTrendChart(data) {
-            const container = document.getElementById('trendChartContainer');
-            const hoverInfo = document.getElementById('chartHoverInfo');
-            const width = 900;
-            const height = 180;
-            const padLeft = 28;
-            const padRight = 10;
-            const padTop = 16;
-            const padBottom = 26;
-            const chartW = width - padLeft - padRight;
-            const chartH = height - padTop - padBottom;
-
-            const maxVal = Math.max(8, ...data.map(d => d.total));
-            const barGap = 4;
-            const barW = Math.max(8, (chartW / data.length) - barGap);
-
-            let barsSvg = '';
-            let gridSvg = '';
-
-            // Garis grid horizontal (0, 2, 4, 6, max)
-            const steps = [0, Math.round(maxVal / 2), maxVal];
-            for (const s of steps) {
-                const y = padTop + chartH - (s / maxVal) * chartH;
-                gridSvg += `
-                    <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3,3" />
-                    <text x="${padLeft - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.5">${s}</text>
-                `;
-            }
-
-            data.forEach((d, idx) => {
-                const x = padLeft + idx * (chartW / data.length) + barGap / 2;
-                const hWajib = (d.wajib / maxVal) * chartH;
-                const hSunnah = (d.sunnah / maxVal) * chartH;
-                const yWajib = padTop + chartH - hWajib;
-                const ySunnah = yWajib - hSunnah;
-
-                const isToday = currentMonthDays[idx].dateKey === toDateKey(BASE_TODAY);
-
-                // Bar Wajib (emerald) & Sunnah (teal-light)
-                barsSvg += `
-                    <g class="cursor-pointer transition-opacity hover:opacity-80"
-                       onmouseenter="showChartTooltip(${d.hijriDay}, '${d.gregShort}', ${d.wajib}, ${d.sunnah}, ${d.total})"
-                       onclick="showChartTooltip(${d.hijriDay}, '${d.gregShort}', ${d.wajib}, ${d.sunnah}, ${d.total})">
-                        <rect x="${x}" y="${padTop}" width="${barW}" height="${chartH}" rx="4" fill="transparent" />
-                        ${hWajib > 0 ? `<rect x="${x}" y="${yWajib}" width="${barW}" height="${hWajib}" rx="3" fill="${isToday ? '#059669' : '#10b981'}" />` : ''}
-                        ${hSunnah > 0 ? `<rect x="${x}" y="${ySunnah}" width="${barW}" height="${hSunnah}" rx="3" fill="#0d9488" opacity="0.85" />` : ''}
-                        ${d.total === 0 ? `<rect x="${x}" y="${padTop + chartH - 3}" width="${barW}" height="3" rx="1.5" fill="currentColor" opacity="0.15" />` : ''}
-                        <text x="${x + barW / 2}" y="${height - 8}" text-anchor="middle" font-size="10" font-weight="${isToday ? '700' : '500'}" fill="${isToday ? '#059669' : 'currentColor'}" opacity="${isToday ? '1' : '0.6'}">${d.hijriDay}</text>
-                    </g>
-                `;
-            });
-
-            container.innerHTML = `
-                <svg viewBox="0 0 ${width} ${height}" class="w-full h-full text-slate-600 dark:text-slate-300" preserveAspectRatio="none">
-                    ${gridSvg}
-                    ${barsSvg}
-                </svg>
-            `;
-        }
-
-        function showChartTooltip(hijriDay, gregShort, wajib, sunnah, total) {
-            const el = document.getElementById('chartHoverInfo');
-            el.innerHTML = `<strong>Tgl ${hijriDay}</strong> (${gregShort}) &bull; Total: <strong>${formatNum(total)}</strong> (Wajib: ${formatNum(wajib)}, Sunnah: ${formatNum(sunnah)})`;
-        }
-
-        // ============================================================
-        // NAVIGASI BULAN HIJRIAH
-        // ============================================================
-        function changeMonth(delta) {
-            if (currentMonthDays.length === 0) return;
-            if (delta < 0) {
-                const prevDay = new Date(currentMonthDays[0].date);
-                prevDay.setDate(prevDay.getDate() - 1);
-                currentViewDate = prevDay;
-            } else {
-                const nextDay = new Date(currentMonthDays[currentMonthDays.length - 1].date);
-                nextDay.setDate(nextDay.getDate() + 1);
-                currentViewDate = nextDay;
-            }
-            renderMonth();
-        }
-
-        function goToToday() {
-            currentViewDate = new Date(BASE_TODAY);
-            renderMonth();
-            showToast('Kembali ke bulan Hijriah saat ini.');
-        }
-
-        // ============================================================
-        // RESET, EXPORT & IMPORT JSON
-        // ============================================================
-        function confirmResetMonth() {
-            openModal(
-                'Reset Bulan Ini?',
-                'Semua catatan skor sholat pada bulan Hijriah yang sedang ditampilkan akan dihapus. Tindakan ini tidak bisa dibatalkan.',
-                () => {
-                    for (const dayObj of currentMonthDays) {
-                        delete allData[dayObj.dateKey];
-                    }
-                    saveData();
-                    renderMonth();
-                    showToast('Data bulan ini berhasil direset.');
-                }
-            );
-        }
-
-        function exportData() {
-            const blob = new Blob([JSON.stringify(allData, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `rapor_sholat_backup_${toDateKey(BASE_TODAY)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('Backup JSON berhasil diunduh.');
-        }
-
-        function importData(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (typeof parsed === 'object' && parsed !== null) {
-                        allData = { ...allData, ...parsed };
-                        saveData();
-                        renderMonth();
-                        showToast('Backup JSON berhasil diimpor!');
-                    } else {
-                        showToast('Format file JSON tidak valid.');
-                    }
-                } catch (err) {
-                    showToast('Gagal membaca file JSON.');
-                }
-                event.target.value = '';
-            };
-            reader.readAsText(file);
-        }
-
-        // ============================================================
-        // TEMA (DARK MODE), MODAL & TOAST
-        // ============================================================
-        function initTheme() {
-            const saved = localStorage.getItem(THEME_KEY);
-            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-            }
-        }
-
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-        }
-
-        let modalCallback = null;
-        function openModal(title, message, onConfirm) {
-            document.getElementById('modalTitle').textContent = title;
-            document.getElementById('modalMessage').textContent = message;
-            modalCallback = onConfirm;
-            const modal = document.getElementById('customModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeModal() {
-            const modal = document.getElementById('customModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            modalCallback = null;
-        }
-
-        document.getElementById('modalConfirmBtn').addEventListener('click', () => {
-            if (modalCallback) modalCallback();
-            closeModal();
-        });
-
-        let toastTimer = null;
-        function showToast(msg) {
-            const toast = document.getElementById('toast');
-            document.getElementById('toastText').textContent = msg;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0');
-            }, 2600);
-        }
-
-        // ============================================================
-        // JALANKAN APLIKASI
-        // ============================================================
-        window.onload = function () {
-            initTheme();
-            loadData();
-            renderMonth();
-        };
-    </script>
+  render();
+</script>
 </body>
 </html>
