@@ -13,6 +13,7 @@
       --primary: #0f766e;
       --primary-light: #ccfbf1;
       --border: #e2e8f0;
+      --danger: #b91c1c;
       --score-0: #fee2e2; --score-0-t: #b91c1c;
       --score-1: #dcfce7; --score-1-t: #15803d;
       --score-05: #fef9c3; --score-05-t: #a16207;
@@ -27,6 +28,7 @@
         --primary: #14b8a6;
         --primary-light: #134e4a;
         --border: #334155;
+        --danger: #fca5a5;
         --score-0: #450a0a; --score-0-t: #fca5a5;
         --score-1: #052e16; --score-1-t: #86efac;
         --score-05: #422006; --score-05-t: #fde047;
@@ -36,19 +38,53 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
     .container { max-width: 900px; margin: 0 auto; }
+    .hidden { display: none !important; }
+
+    /* Auth Card */
+    .auth-wrap {
+      min-height: 85vh; display: flex; align-items: center; justify-content: center;
+    }
+    .auth-card {
+      width: 100%; max-width: 390px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 18px; padding: 24px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+    }
+    .auth-card h2 { margin: 0 0 6px; color: var(--primary); font-size: 1.3rem; }
+    .auth-card p { margin: 0 0 16px; font-size: 0.85rem; color: var(--muted); line-height: 1.45; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    .field input {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 0.92rem;
+    }
+    .auth-error {
+      font-size: 0.8rem; color: var(--danger); background: var(--score-0);
+      padding: 8px 10px; border-radius: 8px; margin-bottom: 12px;
+    }
+    .auth-hint {
+      margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border);
+      font-size: 0.78rem; color: var(--muted); line-height: 1.4;
+    }
+
     header {
       background: var(--card); border-radius: 16px; padding: 16px;
       border: 1px solid var(--border); margin-bottom: 14px;
       display: flex; flex-direction: column; gap: 10px;
     }
     .header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .user-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.82rem;
+    }
     h1 { margin: 0; font-size: 1.25rem; color: var(--primary); }
     .subtitle { font-size: 0.88rem; color: var(--muted); }
     .nav-month { display: flex; align-items: center; gap: 8px; }
     button {
       background: var(--primary); color: #fff; border: none; border-radius: 8px;
-      padding: 7px 12px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
+      padding: 8px 12px; font-size: 0.85rem; cursor: pointer; font-weight: 600;
     }
+    button.full { width: 100%; padding: 10px; font-size: 0.92rem; }
     button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
     .legend {
       display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.78rem;
@@ -92,7 +128,52 @@
   </style>
 </head>
 <body>
-<div class="container">
+
+<!-- HALAMAN LOGIN -->
+<div id="loginScreen" class="auth-wrap">
+  <div class="auth-card">
+    <h2>Rapor Sholat Hijriah</h2>
+    <p>Masuk untuk melihat dan mengisi histori rapor sholat pribadi Anda.</p>
+    <div id="loginError" class="auth-error hidden"></div>
+    <form onsubmit="handleLogin(event)">
+      <div class="field">
+        <label for="loginUsername">Username</label>
+        <input id="loginUsername" type="text" placeholder="Contoh: irfan" required autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" placeholder="Masukkan password" required autocomplete="current-password" />
+      </div>
+      <button type="submit" class="full">Masuk</button>
+    </form>
+    <div class="auth-hint">
+      <strong>Pengguna baru?</strong> Ketik username pilihan Anda dan gunakan password pertama <strong>12345</strong>, lalu Anda akan diminta membuat password baru.
+    </div>
+  </div>
+</div>
+
+<!-- HALAMAN BUAT PASSWORD BARU -->
+<div id="setPasswordScreen" class="auth-wrap hidden">
+  <div class="auth-card">
+    <h2>Buat Password Baru</h2>
+    <p>Halo <strong id="newUserLabel"></strong>! Karena ini login pertama Anda, silakan buat password baru agar histori sholat Anda aman.</p>
+    <div id="setPassError" class="auth-error hidden"></div>
+    <form onsubmit="handleSetPassword(event)">
+      <div class="field">
+        <label for="newPass">Password Baru</label>
+        <input id="newPass" type="password" placeholder="Minimal 4 karakter" required minlength="4" />
+      </div>
+      <div class="field">
+        <label for="confirmPass">Ulangi Password Baru</label>
+        <input id="confirmPass" type="password" placeholder="Ulangi password baru" required minlength="4" />
+      </div>
+      <button type="submit" class="full">Simpan Password & Masuk</button>
+    </form>
+  </div>
+</div>
+
+<!-- APLIKASI UTAMA -->
+<div id="appScreen" class="container hidden">
   <header>
     <div class="header-top">
       <div>
@@ -104,6 +185,10 @@
         <strong id="hijriMonthTitle" style="min-width: 145px; text-align:center;">-</strong>
         <button class="secondary" onclick="changeMonth(1)">▶</button>
       </div>
+    </div>
+    <div class="user-bar">
+      <span>Pengguna aktif: <strong id="activeUserDisplay">-</strong></span>
+      <button class="secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="logout()">Keluar / Ganti User</button>
     </div>
   </header>
 
@@ -156,8 +241,153 @@
   ];
   const M_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
   const PRAYERS = ["subuh", "dzuhur", "ashar", "maghrib", "isya"];
-  // Urutan skor: kosong -> 0 -> 1 -> 0.5 -> 0.25 -> kosong
   const SCORE_CYCLE = [null, 0, 1, 0.5, 0.25];
+
+  const USERS_KEY = "rapor_sholat_users_v1";
+  const SESSION_KEY = "rapor_sholat_session_v1";
+  const LEGACY_DATA_KEY = "rapor_sholat_hijriah_v2";
+  const DEFAULT_PASSWORD = "12345";
+
+  let currentUser = null;
+  let pendingUser = null;
+  let data = {};
+
+  function getUsers() {
+    return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+  }
+
+  function saveUsers(users) {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }
+
+  function getUserDataKey(username) {
+    return "rapor_sholat_u_" + username.toLowerCase();
+  }
+
+  function loadUserData(username) {
+    const key = getUserDataKey(username);
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      data = JSON.parse(saved);
+    } else {
+      data = {};
+    }
+  }
+
+  function saveData() {
+    if (!currentUser) return;
+    localStorage.setItem(getUserDataKey(currentUser), JSON.stringify(data));
+  }
+
+  function showError(id, msg) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function clearError(id) {
+    const el = document.getElementById(id);
+    el.textContent = "";
+    el.classList.add("hidden");
+  }
+
+  function showScreen(screenId) {
+    document.getElementById("loginScreen").classList.add("hidden");
+    document.getElementById("setPasswordScreen").classList.add("hidden");
+    document.getElementById("appScreen").classList.add("hidden");
+    document.getElementById(screenId).classList.remove("hidden");
+  }
+
+  function handleLogin(e) {
+    e.preventDefault();
+    clearError("loginError");
+    const rawUsername = document.getElementById("loginUsername").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    const uname = rawUsername.toLowerCase();
+
+    if (!uname) {
+      showError("loginError", "Username tidak boleh kosong.");
+      return;
+    }
+
+    const users = getUsers();
+
+    // Jika user belum ada di perangkat ini
+    if (!users[uname]) {
+      if (password !== DEFAULT_PASSWORD) {
+        showError("loginError", "Pengguna baru harus menggunakan password pertama: 12345");
+        return;
+      }
+      pendingUser = { uname, display: rawUsername };
+      document.getElementById("newUserLabel").textContent = rawUsername;
+      document.getElementById("newPass").value = "";
+      document.getElementById("confirmPass").value = "";
+      clearError("setPassError");
+      showScreen("setPasswordScreen");
+      return;
+    }
+
+    // Jika user sudah ada, cek password
+    if (users[uname].password !== password) {
+      showError("loginError", "Password salah. Silakan coba lagi.");
+      return;
+    }
+
+    enterApp(uname);
+  }
+
+  function handleSetPassword(e) {
+    e.preventDefault();
+    clearError("setPassError");
+    const newPass = document.getElementById("newPass").value;
+    const confirmPass = document.getElementById("confirmPass").value;
+
+    if (newPass === DEFAULT_PASSWORD) {
+      showError("setPassError", "Password baru tidak boleh sama dengan password default (12345).");
+      return;
+    }
+    if (newPass !== confirmPass) {
+      showError("setPassError", "Konfirmasi password tidak cocok.");
+      return;
+    }
+
+    const users = getUsers();
+    users[pendingUser.uname] = {
+      display: pendingUser.display,
+      password: newPass,
+      createdAt: new Date().toISOString()
+    };
+    saveUsers(users);
+
+    // Migrasi otomatis data lama jika ini adalah akun pertama dan ada data lama
+    const userKey = getUserDataKey(pendingUser.uname);
+    const legacy = localStorage.getItem(LEGACY_DATA_KEY);
+    if (Object.keys(users).length === 1 && legacy && !localStorage.getItem(userKey)) {
+      localStorage.setItem(userKey, legacy);
+    }
+
+    const uname = pendingUser.uname;
+    pendingUser = null;
+    enterApp(uname);
+  }
+
+  function enterApp(uname) {
+    const users = getUsers();
+    currentUser = uname;
+    localStorage.setItem(SESSION_KEY, uname);
+    document.getElementById("activeUserDisplay").textContent = users[uname]?.display || uname;
+    loadUserData(uname);
+    showScreen("appScreen");
+    render();
+  }
+
+  function logout() {
+    currentUser = null;
+    localStorage.removeItem(SESSION_KEY);
+    document.getElementById("loginPassword").value = "";
+    clearError("loginError");
+    showScreen("loginScreen");
+  }
 
   // Konversi Masehi ke Julian Day Number
   function gToJD(y, m, d) {
@@ -167,7 +397,6 @@
     return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + b - 1524;
   }
 
-  // Konversi Julian Day ke Hijriah (Tabular)
   function jdToHijri(jd) {
     let l = jd - 1948440 + 10632;
     let n = Math.floor((l - 1) / 10631);
@@ -182,13 +411,11 @@
     return { y, m, d };
   }
 
-  // Konversi Hijriah ke Julian Day
   function hijriToJD(y, m, d) {
     return Math.floor((11 * y + 3) / 30) + 354 * y + 30 * m
       - Math.floor((m - 1) / 2) + d + 1948440 - 385;
   }
 
-  // Konversi Julian Day ke Date JS (Masehi)
   function jdToG(jd) {
     let l = jd + 68569;
     const n = Math.floor((4 * l) / 146097);
@@ -213,13 +440,6 @@
 
   let curHY = todayH.y;
   let curHM = todayH.m;
-
-  const STORAGE_KEY = "rapor_sholat_hijriah_v2";
-  let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-
-  function saveData() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }
 
   function formatLabel(val) {
     if (val === 0) return "0";
@@ -332,7 +552,7 @@
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `rapor-sholat-${curHY}-${curHM}.json`;
+    a.download = `rapor-sholat-${currentUser}-${curHY}-${curHM}.json`;
     a.click();
   }
 
@@ -345,7 +565,7 @@
         data = JSON.parse(ev.target.result);
         saveData();
         render();
-        alert("Data berhasil dipulihkan!");
+        alert("Data berhasil dipulihkan untuk " + currentUser + "!");
       } catch {
         alert("File JSON tidak valid.");
       }
@@ -353,7 +573,16 @@
     reader.readAsText(file);
   }
 
-  render();
+  // Cek sesi aktif saat halaman dibuka
+  (function init() {
+    const sessionUser = localStorage.getItem(SESSION_KEY);
+    const users = getUsers();
+    if (sessionUser && users[sessionUser]) {
+      enterApp(sessionUser);
+    } else {
+      showScreen("loginScreen");
+    }
+  })();
 </script>
 </body>
 </html>
